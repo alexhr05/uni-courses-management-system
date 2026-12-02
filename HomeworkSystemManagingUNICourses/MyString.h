@@ -1,15 +1,11 @@
 #pragma once
-#ifndef MYSTRING_H
-#define MYSTRING_H
 #include <iostream>
-
 
 class MyString {
 private:
 	char* data;
 	size_t length;
 
-	friend std::istream& operator>>(std::istream& in, MyString str);
 public:
 	MyString();
 	MyString(const char* str);
@@ -24,12 +20,13 @@ public:
 	const char* c_str() const;
 
 	bool equals(const MyString& other) const;
-	MyString fromDouble(double number);
+	static MyString fromDouble(double number);
 	static MyString fromSizeT(size_t number);
-	void readFromStream(std::istream& in);
 
+	// Reads the rest of the current line (including spaces).
+	void readFromStream(std::istream& in);
 };
 
-
-
-#endif
+// Reads a single word (up to whitespace), like std::cin >> std::string.
+std::istream& operator>>(std::istream& in, MyString& str);
+std::ostream& operator<<(std::ostream& out, const MyString& str);

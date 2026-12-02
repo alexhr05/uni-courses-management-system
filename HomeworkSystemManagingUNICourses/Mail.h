@@ -1,8 +1,4 @@
 #pragma once
-#ifndef MAIL_H
-#define MAIL_H
-
-#include <string>
 #include <ctime>
 #include "MyString.h"
 
@@ -15,11 +11,10 @@ private:
 public:
     Mail();
     Mail(const MyString& senderName, const MyString& content);
+    Mail(const MyString& senderName, const MyString& content, time_t timestamp);
 
     MyString getSenderName() const;
     MyString getContent() const;
     time_t getTimestamp() const;
     MyString getFormattedTimestamp() const;
 };
-
-#endif

@@ -1,25 +1,18 @@
 #include "Student.h"
+#include "SystemManager.h"
 #include "Course.h"
-#include "MyString.h"
 #include "Assignment.h"
-#include "Role.h"
 #include <iostream>
-#include "MyString.cpp"
 
 using namespace std;
 
-Student::Student(const MyString firstName, const MyString lastName, size_t id, const MyString password): User(firstName, lastName, id, password), enrolledCourseCount(0){}
+Student::Student(const MyString firstName, const MyString lastName, size_t id, const MyString password)
+    : User(firstName, lastName, id, password) {}
 
-
-void Student::selfEnrollInCourse(SystemManager& system, const MyString courseName, const MyString password) {
+void Student::selfEnrollInCourse(SystemManager& system, const MyString& courseName, const MyString& password) {
     Course* course = system.findCourseByName(courseName);
     if (!course) {
-        cout << "Course not found.\n";
-        return;
-    }
-
-    if (!course->getEnrollmentPassword().equals(password)) {
-        cout << "Incorrect password.\n";
+        cout << "Course " << courseName.c_str() << " not found.\n";
         return;
     }
 
@@ -28,15 +21,19 @@ void Student::selfEnrollInCourse(SystemManager& system, const MyString courseNam
         return;
     }
 
+    if (course->getEnrollmentPassword().size() == 0 || !course->getEnrollmentPassword().equals(password)) {
+        cout << "Incorrect password.\n";
+        return;
+    }
+
     course->enrollStudent(this->getId());
-    cout << "Self-enrollment successful.\n";
-    enrolledCourseCount++;
+    cout << "Successfully enrolled in " << courseName.c_str() << ".\n";
 }
 
-void Student::submitAssignment(SystemManager& system, const MyString courseName, const MyString assignmentName, const MyString answer) {
+void Student::submitAssignment(SystemManager& system, const MyString& courseName, const MyString& assignmentName, const MyString& answer) {
     Course* course = system.findCourseByName(courseName);
     if (!course) {
-        cout << "Course not found.\n";
+        cout << "Course " << courseName.c_str() << " not found.\n";
         return;
     }
 
@@ -47,32 +44,33 @@ void Student::submitAssignment(SystemManager& system, const MyString courseName,
 
     Assignment* assignment = course->getAssignmentByName(assignmentName);
     if (!assignment) {
-        cout << "Assignment not found.\n";
+        cout << "Assignment " << assignmentName.c_str() << " not found.\n";
         return;
     }
 
     assignment->addAnswer(this->getId(), answer);
-    cout << "Answer submitted successfully.\n";
+    cout << "Assignment submitted.\n";
 }
 
-void Student::viewGrades(SystemManager& system, const MyString courseName, const MyString assingmentName){
+void Student::viewGrades(const SystemManager& system) const {
     bool hasGrades = false;
 
-    for (size_t i = 0; i < enrolledCourseCount; i++) {
-        Course* course = system.findCourseByName(courseName);
-        if (!course) continue;
+    for (size_t i = 0; i < system.getCourseCount(); i++) {
+        const Course& course = system.getCourseAt(i);
+        if (!course.isStudentEnrolled(getId())) continue;
 
-        std::cout << "Course: " << course->getName().c_str() << '\n';
+        for (size_t j = 0; j < course.getAssignmentCount(); ++j) {
+            const Assignment* assignment = course.getAssignmentAt(j);
+            double grade = assignment->getGradeByStudentId(getId());
+            if (grade < 0) continue;
 
-        const Assignment* assignments = course->getAssignmentByName(assingmentName);
-        size_t assignmentCount = course->getAssignmentCount();
-
-        for (size_t j = 0; j < assignmentCount; ++j) {
-            const MyString& assignmentName = assignments[j].getName();
-            MyString grade = grade.fromDouble(assignments[j].getGradeByStudentId(this->getId()));
-
-            cout << "  Assignment: " << assignmentName.c_str() << " | Grade: " << (grade.size() > 0 ? grade.c_str() : "Not graded") << '\n';
-
+            User* teacher = system.getUserById(course.getTeacherId());
+            cout << course.getName().c_str() << " | " << assignment->getName().c_str()
+                << " | " << MyString::fromDouble(grade).c_str();
+            if (teacher) {
+                cout << " | " << teacher->getFirstName().c_str() << " " << teacher->getLastName().c_str();
+            }
+            cout << '\n';
             hasGrades = true;
         }
     }

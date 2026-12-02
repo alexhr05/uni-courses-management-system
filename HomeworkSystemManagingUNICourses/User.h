@@ -21,7 +21,7 @@ public:
     User(const MyString firstName, const MyString lastName, size_t id, const MyString password);
     User(const User& other);
     User& operator=(const User& other);
-    ~User();
+    virtual ~User();
 
     const MyString& getFirstName() const;
     const MyString& getLastName() const;

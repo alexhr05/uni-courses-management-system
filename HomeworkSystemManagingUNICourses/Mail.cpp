@@ -1,15 +1,13 @@
 #include "Mail.h"
-#include <iomanip>
-#include <sstream>
-#include "MyString.h"
-#include <iostream>
-
-using namespace std;
 
 Mail::Mail() : senderName(""), content(""), timestamp(time(nullptr)) {}
 
 Mail::Mail(const MyString& senderName, const MyString& content)
     : senderName(senderName), content(content), timestamp(time(nullptr)) {
+}
+
+Mail::Mail(const MyString& senderName, const MyString& content, time_t timestamp)
+    : senderName(senderName), content(content), timestamp(timestamp) {
 }
 
 MyString Mail::getSenderName() const {
@@ -25,8 +23,9 @@ time_t Mail::getTimestamp() const {
 }
 
 MyString Mail::getFormattedTimestamp() const {
-    tm* localTime = std::localtime(&timestamp);
+    tm localTime{};
+    localtime_s(&localTime, &timestamp);
     char buffer[100];
-    strftime(buffer, sizeof(buffer), "%H:%M %d.%m.%Y", localTime);
+    strftime(buffer, sizeof(buffer), "%H:%M %d.%m.%Y", &localTime);
     return MyString(buffer);
 }
