@@ -1,58 +1,69 @@
 #include "Course.h"
-
 #include <iostream>
 
 using namespace std;
 
-size_t Course::courseId= 0; 
+Course::Course()
+    : name(""), enrollPassword(""), teacherId(0), studentIds(nullptr), studentCount(0),
+      assignments(nullptr), assignmentCount(0) {}
 
-Course::Course() : name(""), teacherId(0), enrollPassword(""), studentIds(nullptr), studentCount(0){
-    courseId++;
-}
+Course::Course(const MyString& name, size_t teacherId, const MyString& password)
+    : name(name), enrollPassword(password), teacherId(teacherId), studentIds(nullptr), studentCount(0),
+      assignments(nullptr), assignmentCount(0) {}
 
-Course::Course(const MyString name, size_t teacherId, const MyString password)
-    : name(name), teacherId(teacherId), enrollPassword(password), studentIds(nullptr), studentCount(0) {
-    courseId++;
-}
-
-Course::Course(const Course& other) {
-    *this = other;
+Course::Course(const Course& other)
+    : teacherId(0), studentIds(nullptr), studentCount(0), assignments(nullptr), assignmentCount(0) {
+    copyFrom(other);
 }
 
 Course& Course::operator=(const Course& other) {
     if (this != &other) {
-        delete[] studentIds;
-
-        this->name = other.name;
-        this->teacherId = other.teacherId;
-        this->enrollPassword = other.enrollPassword;
-
-        studentCount = other.studentCount;
-        studentIds = new size_t[studentCount];
-        for (size_t i = 0; i < studentCount; i++) {
-            studentIds[i] = other.studentIds[i];
-        }
-            
+        free();
+        copyFrom(other);
     }
     return *this;
 }
 
 Course::~Course() {
+    free();
+}
+
+void Course::copyFrom(const Course& other) {
+    name = other.name;
+    teacherId = other.teacherId;
+    enrollPassword = other.enrollPassword;
+
+    studentCount = other.studentCount;
+    studentIds = new size_t[studentCount];
+    for (size_t i = 0; i < studentCount; i++) {
+        studentIds[i] = other.studentIds[i];
+    }
+
+    assignmentCount = other.assignmentCount;
+    assignments = new Assignment[assignmentCount];
+    for (size_t i = 0; i < assignmentCount; i++) {
+        assignments[i] = other.assignments[i];
+    }
+}
+
+void Course::free() {
     delete[] studentIds;
+    delete[] assignments;
+    studentIds = nullptr;
+    assignments = nullptr;
+    studentCount = 0;
+    assignmentCount = 0;
 }
 
 void Course::enrollStudent(size_t studentId) {
-    for (size_t i = 0; i < this->studentCount; i++) {
-        if (studentIds[i] == studentId) {
-            return;
-        }
+    if (isStudentEnrolled(studentId)) {
+        return;
     }
 
     size_t* newList = new size_t[studentCount + 1];
-    for (size_t i = 0; i < this->studentCount; i++) {
+    for (size_t i = 0; i < studentCount; i++) {
         newList[i] = studentIds[i];
     }
-
     newList[studentCount++] = studentId;
 
     delete[] studentIds;
@@ -68,6 +79,7 @@ void Course::printStudents() const {
 const MyString& Course::getName() const {
     return name;
 }
+
 const MyString& Course::getPassword() const {
     return enrollPassword;
 }
@@ -76,52 +88,57 @@ size_t Course::getTeacherId() const {
     return teacherId;
 }
 
-void Course::setPassword(const MyString newPassword) {
+void Course::setPassword(const MyString& newPassword) {
     enrollPassword = newPassword;
 }
 
-MyString Course::getEnrollmentPassword() const {
+const MyString& Course::getEnrollmentPassword() const {
     return enrollPassword;
 }
 
-void Course::addAssignment(const MyString assignmentName) {
+bool Course::addAssignment(const MyString& assignmentName) {
+    if (getAssignmentByName(assignmentName)) {
+        return false;
+    }
+    addAssignment(Assignment(assignmentName));
+    return true;
+}
+
+void Course::addAssignment(const Assignment& assignment) {
     Assignment* newAssignments = new Assignment[assignmentCount + 1];
-    for (size_t i = 0; i < assignmentCount; i++)
-    {
+    for (size_t i = 0; i < assignmentCount; i++) {
         newAssignments[i] = assignments[i];
     }
-    newAssignments[assignmentCount] = Assignment(assignmentName);
+    newAssignments[assignmentCount] = assignment;
 
     delete[] assignments;
     assignments = newAssignments;
     assignmentCount++;
 }
 
-
-Assignment* Course::getAssignmentByName(const MyString name) {
-    for (size_t i = 0; i < assignmentCount; i++)
-    {
-        if(assignments[i].getName().equals(name)) {
+Assignment* Course::getAssignmentByName(const MyString& name) {
+    for (size_t i = 0; i < assignmentCount; i++) {
+        if (assignments[i].getName().equals(name)) {
             return &assignments[i];
         }
     }
+    return nullptr;
 }
 
-size_t* Course::getStudentIds() const {
+const size_t* Course::getStudentIds() const {
     return studentIds;
 }
 
-size_t Course::getStudentIds(size_t id) const {
-    return studentIds[id];
+size_t Course::getStudentIdAt(size_t index) const {
+    return studentIds[index];
 }
 
 size_t Course::getStudentCount() const {
     return studentCount;
 }
 
-bool Course::isStudentEnrolled(size_t id) {
-    for (size_t i = 0; i < studentCount; i++)
-    {
+bool Course::isStudentEnrolled(size_t id) const {
+    for (size_t i = 0; i < studentCount; i++) {
         if (studentIds[i] == id) {
             return true;
         }
@@ -134,6 +151,11 @@ size_t Course::getAssignmentCount() const {
 }
 
 Assignment* Course::getAssignmentAt(size_t index) {
+    if (index >= assignmentCount) return nullptr;
+    return &assignments[index];
+}
+
+const Assignment* Course::getAssignmentAt(size_t index) const {
     if (index >= assignmentCount) return nullptr;
     return &assignments[index];
 }

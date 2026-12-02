@@ -1,6 +1,7 @@
 ﻿#include "MyString.h"
-#include <iostream>
-#include <cmath>  
+#include <cstring>
+#include <cstdio>
+#include <limits>
 
 using namespace std;
 
@@ -10,6 +11,7 @@ MyString::MyString() : length(0) {
 }
 
 MyString::MyString(const char* str) {
+    if (!str) str = "";
     this->length = strlen(str);
     this->data = new char[length + 1];
     strcpy_s(data, length + 1, str);
@@ -23,10 +25,11 @@ MyString::MyString(const MyString& other) {
 
 MyString& MyString::operator=(const MyString& other) {
     if (this != &other) {
+        char* newData = new char[other.length + 1];
+        strcpy_s(newData, other.length + 1, other.data);
         delete[] this->data;
+        this->data = newData;
         this->length = other.length;
-        this->data = new char[length + 1];
-        strcpy_s(this->data, length + 1, other.data);
     }
     return *this;
 }
@@ -53,8 +56,8 @@ MyString MyString::operator+(const MyString& other) const {
     result.length = length + other.length;
     result.data = new char[result.length + 1];
 
-    strcpy_s(result.data, this->length+1, this->data);
-    strcat(result.data, other.data);
+    strcpy_s(result.data, result.length + 1, this->data);
+    strcat_s(result.data, result.length + 1, other.data);
 
     return result;
 }
@@ -64,77 +67,43 @@ const char* MyString::c_str() const {
 }
 
 bool MyString::equals(const MyString& other) const {
-    if (length != other.length) {
-        return false;
-    }
-
-    for (size_t i = 0; i < length; i++)
-    {
-        if (data[i] != other.data[i]) {
-            return false;
-
-        }
-    }
-    return true;
+    return length == other.length && strcmp(data, other.data) == 0;
 }
 
 MyString MyString::fromDouble(double number) {
-    int intPart = static_cast<int>(number);
-    int fractionalPart = static_cast<int>((number - intPart) * 100);  
-
-    // Конвертиране на цяло число в MyString (можеш да замениш с твоята функция от size_tToString)
-    char buffer[32];
-
-    // Handle negative numbers
-    if (number < 0) {
-        intPart = -intPart;
-        fractionalPart = -fractionalPart;
-        std::snprintf(buffer, sizeof(buffer), "-%d.%02d", intPart, fractionalPart);
-    }
-    else {
-        std::snprintf(buffer, sizeof(buffer), "%d.%02d", intPart, fractionalPart);
-    }
-
+    char buffer[64];
+    snprintf(buffer, sizeof(buffer), "%.2f", number);
     return MyString(buffer);
 }
 
-
-std::istream& operator>>(std::istream& in, MyString& str) {
-    /*char buffer[1024];
-    in >> buffer; 
-    str = buffer;
-    return in;*/
-    const int MAX_LEN = 1024;
-    char buffer[MAX_LEN];
-
-    // Пропуска всички водещи whitespace символи (ако има)
-    in >> ws;
-
-    // Чете до края на реда (включва space)
-    in.getline(buffer, MAX_LEN);
-
-    str = MyString(buffer);
-    return in;
-}
-
-
 MyString MyString::fromSizeT(size_t number) {
-    if (number == 0) return MyString("0");
-
-    char buffer[101];
-    size_t index = 100;
-    buffer[index] = '\0';
-
-    while (number > 0) {
-        buffer[--index] = '0' + (number % 10);
-        number /= 10;
-    }
-
-    return MyString(buffer + index);
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer), "%zu", number);
+    return MyString(buffer);
 }
 
 void MyString::readFromStream(std::istream& in) {
-    char buffer[1024];
-    in.getline(buffer, 1024);
+    const int MAX_LEN = 1024;
+    char buffer[MAX_LEN];
+    in.getline(buffer, MAX_LEN);
+    if (in.fail() && !in.eof()) {
+        // The line was longer than the buffer: keep what we read, drop the rest.
+        in.clear();
+        in.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
     *this = buffer;
+}
+
+std::istream& operator>>(std::istream& in, MyString& str) {
+    const int MAX_LEN = 1024;
+    char buffer[MAX_LEN];
+    in.width(MAX_LEN);
+    if (in >> buffer) {
+        str = buffer;
+    }
+    return in;
+}
+
+std::ostream& operator<<(std::ostream& out, const MyString& str) {
+    return out << str.c_str();
 }

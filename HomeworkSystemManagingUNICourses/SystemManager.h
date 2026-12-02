@@ -1,7 +1,8 @@
 ﻿#pragma once
-#pragma once
+#include <iostream>
 #include "Course.h"
 #include "User.h"
+#include "Admin.h"
 #include "Teacher.h"
 #include "Student.h"
 #include "MyString.h"
@@ -10,35 +11,40 @@ class SystemManager {
 private:
 	Course* courses;
 	size_t courseCount;
-	size_t nextCourseId = 1;
 
 	User** users;
 	size_t userCount;
-	size_t nextUserId = 1;
-	void addUser(User* user); 
+	size_t nextUserId;
 
-	friend class Admin;  
-	
+	void addUser(User* user);
+	void freeUsers();
+	void freeCourses();
 
+	void executeAdminCommand(const MyString& command, std::istream& args, Admin* admin);
+	void executeTeacherCommand(const MyString& command, std::istream& args, Teacher* teacher);
+	void executeStudentCommand(const MyString& command, std::istream& args, Student* student);
+	// Commands available to every logged-in user. Returns true if the command was handled.
+	bool executeCommonCommand(const MyString& command, std::istream& args, User* user);
 
 public:
 	SystemManager();
-	SystemManager(const SystemManager& other);
-	SystemManager& operator=(const SystemManager& other);
+	// The system owns its users through raw pointers; copying it is not needed, so it is disabled.
+	SystemManager(const SystemManager& other) = delete;
+	SystemManager& operator=(const SystemManager& other) = delete;
 	~SystemManager();
 
 	void AddCourse(const Course& course);
 	void printAllCourses() const;
-	Course* findCourseByName(const MyString name);
-
-	size_t generateCourseId();
+	Course* findCourseByName(const MyString& name);
+	size_t getCourseCount() const;
+	const Course& getCourseAt(size_t index) const;
 
 	User* getUserById(size_t id) const;
 	size_t getUserCount() const;
 	User** getUsers() const;
 
 	void loadUsersFromFile();
-	void saveUserToFiles();
+	void saveUsersToFile() const;
 
 	void saveCoursesToFile() const;
 	void loadCoursesFromFile();
@@ -46,20 +52,19 @@ public:
 	void saveMailsToFile() const;
 	void loadMailsFromFile();
 
+	void loadAll();
+	void saveAll() const;
+
 	User* login(size_t id, const MyString& password);
-	bool addTeacher(const MyString firstName, const MyString lastName, const MyString password);
-	bool addStudent(const MyString firstName, const MyString lastName, const MyString password);
+	size_t addTeacher(const MyString& firstName, const MyString& lastName, const MyString& password);
+	size_t addStudent(const MyString& firstName, const MyString& lastName, const MyString& password);
 	size_t generateNextUserId();
-	size_t generateNextCourseId();
 
+	bool isAdmin(const User* user) const;
+	bool isTeacher(const User* user) const;
+	bool isStudent(const User* user) const;
 
-	bool isAdmin(User* user);
-	bool isTeacher(User* user);
-	bool isStudent(User* user);
-
-	void executeAdminCommand(SystemManager& system, const MyString& command, User* user);
-	void executeTeacherCommand(SystemManager& system, const MyString& command, Teacher* teacher);
-	void executeStudentCommand(SystemManager& system, const MyString& command, Student* student);
-
+	// Runs one command (the rest of the line is in args) for the logged-in user.
+	void executeCommand(const MyString& command, std::istream& args, User* user);
+	static void printHelp(const User* user);
 };
-

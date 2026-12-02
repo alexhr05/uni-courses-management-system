@@ -1,36 +1,44 @@
-﻿// HomeworkSystemManagingUNICourses.cpp : This file contains the 'main' function. Program execution begins and ends there.
-//
+﻿// Main.cpp : This file contains the 'main' function. Program execution begins and ends there.
 
 #include <iostream>
-#include <fstream>
+#include <sstream>
 #include "SystemManager.h"
-#include "Admin.h"
-#include "Teacher.h"
-#include "Student.h"
-#include "Course.h"
-#include "Assignment.h"
-#include "Role.h"
-
 
 using namespace std;
 
-const size_t MAX_COMMAND_LENGTH = 256;
-
-
 int main() {
     SystemManager system;
-    system.loadUsersFromFile();
-    system.loadCoursesFromFile();
-    system.loadMailsFromFile();
+    system.loadAll();
+
+    cout << "University courses system. Type 'help' for a list of commands.\n";
 
     User* loggedUser = nullptr;
-    MyString command;
-    cout << "> ";
-    while (cin >> command) {
-        if (command.equals( "login")) {
+    MyString line;
+
+    while (true) {
+        cout << "> ";
+        if (!cin) break;
+        line.readFromStream(cin);
+        if (!cin && line.size() == 0) break; // end of input
+
+        istringstream args(line.c_str());
+        MyString command;
+        if (!(args >> command)) continue; // empty line
+
+        if (command.equals("exit")) {
+            break;
+        }
+        else if (command.equals("login")) {
+            if (loggedUser) {
+                cout << "You are already logged in. Logout first.\n";
+                continue;
+            }
             size_t id;
             MyString password;
-            cin >> id >> password;
+            if (!(args >> id >> password)) {
+                cout << "Usage: login <id> <password>\n";
+                continue;
+            }
 
             loggedUser = system.login(id, password);
             if (loggedUser) {
@@ -43,7 +51,22 @@ int main() {
                 cout << "Invalid credentials.\n";
             }
         }
-        else if (command.equals( "logout")) {
+        else if (command.equals("register")) {
+            if (loggedUser) {
+                cout << "You are already logged in. Logout first.\n";
+                continue;
+            }
+            MyString firstName, lastName, password, extra;
+            if (!(args >> firstName >> lastName >> password) || (args >> extra)) {
+                cout << "Usage: register <firstName> <lastName> <password>\n";
+                continue;
+            }
+            size_t newId = system.addStudent(firstName, lastName, password);
+            system.saveAll();
+            cout << "Registered student " << firstName.c_str() << " " << lastName.c_str()
+                << " with ID " << newId << ". Use 'login " << newId << " <password>' to log in.\n";
+        }
+        else if (command.equals("logout")) {
             if (loggedUser) {
                 cout << "Logged out.\n";
                 loggedUser = nullptr;
@@ -52,30 +75,20 @@ int main() {
                 cout << "You are not logged in.\n";
             }
         }
+        else if (command.equals("help") && !loggedUser) {
+            SystemManager::printHelp(nullptr);
+        }
         else if (loggedUser) {
-            // Разпознаване на команди според ролята
-            if (system.isAdmin(loggedUser)) {
-                system.executeAdminCommand(system, command, loggedUser);
-            }
-            else if (system.isTeacher(loggedUser)) {
-                Teacher* teacher = dynamic_cast<Teacher*>(loggedUser);
-                system.executeTeacherCommand(system,command, teacher);
-            }
-            else if (system.isStudent(loggedUser)) {
-                Student* students = dynamic_cast<Student*>(loggedUser);
-                system.executeStudentCommand(system,command, students);
-            }
+            system.executeCommand(command, args, loggedUser);
+            // Save after every command, so nothing is lost if the window is closed.
+            system.saveAll();
         }
         else {
             cout << "Please login first.\n";
         }
-
-        cout << "> ";
     }
-    return 0;
 
-    system.saveUserToFiles();
-    system.saveCoursesToFile();
-    system.saveMailsToFile();
+    system.saveAll();
+    cout << "Bye!\n";
     return 0;
 }

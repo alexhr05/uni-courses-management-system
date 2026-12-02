@@ -1,4 +1,5 @@
 #pragma once
+#include <iostream>
 
 enum class Role {
     Admin,
@@ -6,7 +7,7 @@ enum class Role {
     Student
 };
 
-std::ostream& operator<<(std::ostream& os, const Role& role) {
+inline std::ostream& operator<<(std::ostream& os, const Role& role) {
     switch (role) {
     case Role::Admin:   os << "Admin"; break;
     case Role::Teacher: os << "Teacher"; break;

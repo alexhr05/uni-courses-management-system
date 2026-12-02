@@ -1,6 +1,7 @@
 ﻿#include "User.h"
 #include "Mail.h"
 #include <iostream>
+#include <cstdlib>
 using namespace std;
 
 User::User(const MyString firstName, const MyString lastName, size_t id, const MyString password)
@@ -102,7 +103,7 @@ size_t User::getInboxCount() const {
 Mail& User::getInbox(size_t index) const {
     if (index >= inboxSize) {
         cerr << "Invalid inbox index\n";
-        exit(1);
+        std::exit(1);
     }
     return inbox[index];
 }
